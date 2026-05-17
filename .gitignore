@@ -1,0 +1,40 @@
+# Dependencies
+/vendor/
+
+# Composer
+composer.lock
+
+# Certificates & keys — never commit credentials
+*.p12
+*.pem
+*.key
+*.crt
+*.cer
+*.pfx
+*.jwt
+
+# Local-only API keys / tokens for integration tests — README is tracked, contents aren't
+/.secrets/*
+!/.secrets/README.md
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# PHPUnit
+.phpunit.result.cache
+.phpunit.cache/
+
+# ECS cache
+.ecs_cache/
+
+# PHPStan cache
+.phpstan.cache/
+/tmp/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store

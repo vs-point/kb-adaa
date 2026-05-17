@@ -1,0 +1,49 @@
+image: vspoint/php:8.5-fpm-alpine
+
+stages:
+  - analyse
+  - test
+  - integration
+
+cache:
+  key:
+    files:
+      - composer.lock
+  paths:
+    - vendor/
+
+.install: &install
+  before_script:
+    - composer install --no-interaction --prefer-dist
+
+phpstan:
+  stage: analyse
+  <<: *install
+  script:
+    - ./vendor/bin/phpstan analyse --memory-limit=512M
+
+ecs:
+  stage: analyse
+  <<: *install
+  script:
+    - ./vendor/bin/ecs check
+
+unit:
+  stage: test
+  <<: *install
+  script:
+    - ./vendor/bin/phpunit --testsuite Unit --testdox
+
+# Real KB sandbox calls. Skipped on pipelines that don't have the protected variables
+# available (forks, unprotected branches). Set the variables in
+# Settings → CI/CD → Variables:
+#   KB_ADAA_API_KEY         — ADAA-subscribed sandbox apiKey (developers.kb.cz)
+#   KB_ADAA_OAUTH2_API_KEY  — OAuth2-subscribed sandbox apiKey (developers.kb.cz)
+# Both should be marked "Masked" and "Protected".
+integration:
+  stage: integration
+  <<: *install
+  script:
+    - ./vendor/bin/phpunit --testsuite Integration --testdox
+  rules:
+    - if: '$KB_ADAA_API_KEY && $KB_ADAA_OAUTH2_API_KEY'
