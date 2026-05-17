@@ -1,6 +1,6 @@
 {
   "name": "vs-point/kb-adaa",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "library",
   "description": "A PHP library for communication with the Komerční banka Account Direct Access (ADAA) API v2.",
   "keywords": ["api", "kb", "komercni-banka", "adaa", "account-direct-access", "banking", "open-banking"],
