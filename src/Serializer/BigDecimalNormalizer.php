@@ -24,7 +24,23 @@ final class BigDecimalNormalizer implements NormalizerInterface, DenormalizerInt
 
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): BigDecimal
     {
-        return BigDecimal::of($data);
+        if (is_int($data) || is_string($data)) {
+            return BigDecimal::of($data);
+        }
+
+        if (is_float($data)) {
+            // PHP's json_decode returns JSON numbers as floats. Cast to string via PHP's
+            // shortest-roundtrip representation rather than letting brick/math convert the
+            // float directly. Precision is bounded by IEEE 754 (~15-17 significant digits) —
+            // enough for typical 2-decimal banking amounts, NOT for high-precision finance.
+            // Upstream JSON producer should send monetary values as JSON strings to avoid this.
+            return BigDecimal::of((string) $data);
+        }
+
+        throw new \UnexpectedValueException(sprintf(
+            'BigDecimalNormalizer expected int|string|float, got %s.',
+            get_debug_type($data),
+        ));
     }
 
     public function supportsDenormalization(

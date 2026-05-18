@@ -7,6 +7,7 @@ namespace VsPoint\KbAdaa\Tests\Unit\Http;
 use GuzzleHttp\Exception\BadResponseException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use VsPoint\KbAdaa\Exception\ForbiddenException;
 use VsPoint\KbAdaa\Exception\InvalidRequestException;
@@ -32,9 +33,9 @@ final class ErrorMapperTest extends TestCase
     }
 
     /**
-     * @dataProvider statusCodes
      * @param class-string<KbAdaaApiException> $expected
      */
+    #[DataProvider('statusCodes')]
     public function testMapsStatusToTypedException(int $status, string $expected): void
     {
         $e = $this->badResponse($status, '{"errors":[{"code":"INVALID_TOKEN","message":"x"}]}');

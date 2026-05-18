@@ -18,15 +18,17 @@ final readonly class TokenResponse
     public function __construct(
         #[SerializedName('access_token')]
         public string $accessToken,
+        /**
+         * Lifetime of the access_token in seconds (typically 180). RFC 6749 §5.1 makes this
+         * RECOMMENDED, not REQUIRED — but KB always returns it, and treating it as required
+         * makes a malformed response fail loudly instead of producing an instantly-expired token.
+         */
+        #[SerializedName('expires_in')]
+        public int $expiresIn,
         #[SerializedName('refresh_token')]
         public ?string $refreshToken = null,
         #[SerializedName('token_type')]
         public string $tokenType = 'Bearer',
-        /**
-         * Lifetime of the access_token in seconds (typically 180).
-         */
-        #[SerializedName('expires_in')]
-        public int $expiresIn = 0,
         /**
          * Space-separated list of granted scopes.
          */

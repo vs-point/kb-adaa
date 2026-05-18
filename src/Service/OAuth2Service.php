@@ -53,8 +53,9 @@ final class OAuth2Service
             $params['state'] = $state;
         }
 
-        return $this->config->getEnvironment()
-            ->getAuthorizationUrl() . '?' . http_build_query($params);
+        $base = rtrim($this->config->getEnvironment()->getAuthorizationUrl(), '/');
+
+        return $base . '?' . http_build_query($params);
     }
 
     /**

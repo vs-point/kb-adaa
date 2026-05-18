@@ -8,6 +8,8 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Exception\BadResponseException;
 use Psr\Http\Message\ResponseInterface;
 use VsPoint\KbAdaa\Config\KbAdaaConfigInterface;
+use VsPoint\KbAdaa\Exception\AccessTokenExpiredException;
+use VsPoint\KbAdaa\Exception\AccessTokenNotFoundException;
 use VsPoint\KbAdaa\Exception\KbAdaaApiException;
 use VsPoint\KbAdaa\Exception\TokenRefreshFailedException;
 use VsPoint\KbAdaa\Exception\UnauthorisedException;
@@ -98,7 +100,7 @@ final class KbAdaaHttpClient
         } catch (BadResponseException $e) {
             if ($e->getResponse()->getStatusCode() === 401 && $this->oauth2 !== null) {
                 $token = $this->forceRefresh($token);
-                $options = $this->withCommonHeaders($options, $token, regenerateCorrelationId: true);
+                $options = $this->withCommonHeaders($options, $token);
 
                 try {
                     return $this->client->request($method, ltrim($path, '/'), $options);
@@ -115,16 +117,11 @@ final class KbAdaaHttpClient
      * @param array<string, mixed> $options
      * @return array<string, mixed>
      */
-    private function withCommonHeaders(array $options, AccessToken $token, bool $regenerateCorrelationId = true): array
+    private function withCommonHeaders(array $options, AccessToken $token): array
     {
         $headers = $options['headers'] ?? [];
-
-        if ($regenerateCorrelationId || !isset($headers['x-correlation-id'])) {
-            $headers['x-correlation-id'] = $this->correlationIdGenerator->generate();
-        }
-
+        $headers['x-correlation-id'] = $this->correlationIdGenerator->generate();
         $headers['Authorization'] = sprintf('%s %s', $token->tokenType, $token->accessToken);
-
         $options['headers'] = $headers;
 
         return $options;
@@ -135,7 +132,7 @@ final class KbAdaaHttpClient
         $token = $this->tokenStorage->load();
 
         if ($token === null) {
-            throw new TokenRefreshFailedException(
+            throw new AccessTokenNotFoundException(
                 'No access token in TokenStorage. Obtain one via OAuth2Service::exchangeAuthorizationCode() first.',
                 401,
                 '',
@@ -144,7 +141,7 @@ final class KbAdaaHttpClient
 
         if ($token->isExpired()) {
             if ($this->oauth2 === null) {
-                throw new TokenRefreshFailedException(
+                throw new AccessTokenExpiredException(
                     'Access token expired and no OAuth2Service is configured for auto-refresh.',
                     401,
                     '',
@@ -168,8 +165,11 @@ final class KbAdaaHttpClient
 
     private function refreshAndSave(AccessToken $token): AccessToken
     {
+        // Callers (loadValidAccessToken, forceRefresh) guarantee $this->oauth2 !== null here.
+        assert($this->oauth2 !== null);
+
         try {
-            $response = $this->oauth2?->refresh($token->refreshToken);
+            $response = $this->oauth2->refresh($token->refreshToken);
         } catch (KbAdaaApiException $e) {
             $this->tokenStorage->clear();
 
@@ -181,8 +181,6 @@ final class KbAdaaHttpClient
                 $e,
             );
         }
-
-        assert($response !== null);
 
         $fresh = $token->withRefreshedAccess(
             accessToken: $response->accessToken,

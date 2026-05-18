@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace VsPoint\KbAdaa\Tests\Unit\Serializer;
 
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Serializer\Exception\NotNormalizableValueException;
 use VsPoint\KbAdaa\DTO\Transaction\Transaction;
 use VsPoint\KbAdaa\Enum\TransactionStatus;
 use VsPoint\KbAdaa\KbAdaaClient;
+use VsPoint\KbAdaa\Serializer\TolerantBackedEnumNormalizer;
 
 /**
  * Regression test for the case where KB returns an enum wire value that is not (yet) listed
@@ -36,5 +38,19 @@ final class TolerantBackedEnumNormalizerTest extends TestCase
         self::assertInstanceOf(Transaction::class, $tx);
 
         self::assertSame(TransactionStatus::Booked, $tx->status);
+    }
+
+    public function testStrictContextRethrowsOnUnknownValue(): void
+    {
+        $json = '{"status": "PNG"}';
+
+        $this->expectException(NotNormalizableValueException::class);
+
+        KbAdaaClient::createSerializer()->deserialize(
+            $json,
+            Transaction::class,
+            'json',
+            TolerantBackedEnumNormalizer::strictContext(),
+        );
     }
 }

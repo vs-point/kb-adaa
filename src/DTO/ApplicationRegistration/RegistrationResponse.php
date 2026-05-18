@@ -12,6 +12,7 @@ use Symfony\Component\Serializer\Attribute\SerializedName;
 final readonly class RegistrationResponse
 {
     /**
+     * @param string[] $redirectUris
      * @param string[] $scopes
      * @param string[] $grantTypes
      */
@@ -23,10 +24,10 @@ final readonly class RegistrationResponse
         #[SerializedName('client_name')]
         public ?string $clientName = null,
         /**
-         * May be a single string or comma-joined list — depends on registration metadata.
+         * Array of registered redirect URIs per RFC 7591 §3.2.1.
          */
         #[SerializedName('redirect_uris')]
-        public ?string $redirectUris = null,
+        public array $redirectUris = [],
         #[SerializedName('scopes')]
         public array $scopes = [],
         #[SerializedName('token_endpoint_auth_method')]

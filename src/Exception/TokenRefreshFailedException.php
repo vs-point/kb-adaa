@@ -5,9 +5,17 @@ declare(strict_types=1);
 namespace VsPoint\KbAdaa\Exception;
 
 /**
- * Thrown when the auto-refresh mechanism failed to obtain a new access token from the stored refresh token.
- * Typically means the refresh token expired (12 months) and the user must reauthorise via the OAuth2 UI.
+ * Umbrella exception for any access-token problem that requires user action — i.e. the stored token
+ * cannot be used and the caller cannot transparently recover. Thrown directly when an actual
+ * refresh request to the OAuth2 endpoint failed (most often: refresh token expired after 12 months,
+ * user must reauthorise via the OAuth2 UI).
+ *
+ * Two more specific subclasses cover related but distinct conditions:
+ * - {@see AccessTokenNotFoundException} — TokenStorage was empty, no OAuth2 flow has been performed.
+ * - {@see AccessTokenExpiredException}  — token is expired and no OAuth2Service is wired to refresh.
+ *
+ * Catching this base class covers all three.
  */
-final class TokenRefreshFailedException extends KbAdaaApiException
+class TokenRefreshFailedException extends KbAdaaApiException
 {
 }

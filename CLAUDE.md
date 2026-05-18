@@ -93,7 +93,7 @@ Intentionally framework-agnostic (no PSR-7 dep beyond the message interface need
 
 `createSerializer()` registers normalizers in this order — order matters:
 
-1. `BackedEnumNormalizer` — handles all our enums (`BalanceType`, `TransactionStatus`, ...)
+1. `TolerantBackedEnumNormalizer` — wraps Symfony's `BackedEnumNormalizer`; unknown wire enum values decode to `null` instead of throwing. Handles all our enums (`BalanceType`, `TransactionStatus`, ...). Opt into strict via `TolerantBackedEnumNormalizer::strictContext()`.
 2. `BigDecimalNormalizer` — `Brick\Math\BigDecimal` for monetary values
 3. `CurrencyNormalizer` — `Brick\Money\Currency` from ISO 4217 string
 4. `LocalDateNormalizer` — `Brick\DateTime\LocalDate`
@@ -163,6 +163,6 @@ These are things a naive implementation would miss without reading docs or runni
 - All DTO properties use `readonly` constructor promotion with `#[SerializedName]` for API field names.
 - Nullable (`?Type`) for all optional API response fields.
 - `@param Type[] $field` PHPDoc is required on array properties so `PhpDocExtractor` can determine element type for deserialization.
-- `BackedEnumNormalizer` must be registered before `ObjectNormalizer`.
+- `TolerantBackedEnumNormalizer` must be registered before `ObjectNormalizer`.
 - All HTTP error mapping goes through `Http\ErrorMapper::fromBadResponse()` — never throw raw Guzzle exceptions to the caller.
 - Path segments are `rawurlencode`d in the service layer (because ADAA `accountId` and `subscriptionId` can contain reserved characters).

@@ -18,18 +18,36 @@ use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
  * transaction status observed in sandbox that isn't in the v2 wiki). Without this wrapper a single
  * unknown value would crash the entire response parsing.
  *
- * To opt into strict mode for a specific field, set the context option
- * `BackedEnumNormalizer::ALLOW_INVALID_VALUES => false`.
+ * To opt into strict mode for a single deserialize call, pass {@see self::strictContext()} as the
+ * Symfony Serializer context — unknown enum values will then throw {@see NotNormalizableValueException}
+ * just like the upstream {@see BackedEnumNormalizer}.
  */
 final class TolerantBackedEnumNormalizer implements NormalizerInterface, DenormalizerInterface
 {
-    private const ALLOW_INVALID_KEY = self::class . ':strict';
+    /**
+     * Context key — when set to `true`, denormalization rethrows on unknown wire values
+     * instead of returning `null`. Use {@see self::strictContext()} as a convenience.
+     */
+    public const STRICT_MODE_CONTEXT_KEY = self::class . ':strict';
 
     private BackedEnumNormalizer $inner;
 
     public function __construct()
     {
         $this->inner = new BackedEnumNormalizer();
+    }
+
+    /**
+     * Convenience: returns a Symfony Serializer context array that switches this normalizer into
+     * strict mode for a single `deserialize()` call.
+     *
+     * @return array<string, bool>
+     */
+    public static function strictContext(): array
+    {
+        return [
+            self::STRICT_MODE_CONTEXT_KEY => true,
+        ];
     }
 
     public function normalize(mixed $object, ?string $format = null, array $context = []): int|string
@@ -47,7 +65,7 @@ final class TolerantBackedEnumNormalizer implements NormalizerInterface, Denorma
 
     public function denormalize(mixed $data, string $type, ?string $format = null, array $context = []): mixed
     {
-        if (($context[self::ALLOW_INVALID_KEY] ?? true) === false) {
+        if (($context[self::STRICT_MODE_CONTEXT_KEY] ?? false) === true) {
             return $this->inner->denormalize($data, $type, $format, $context);
         }
 
